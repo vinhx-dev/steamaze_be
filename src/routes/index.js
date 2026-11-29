@@ -11,6 +11,7 @@ const levelRoutes = require("./level.routes");
 const articleRoutes = require("./article.routes");
 const dailyRewardRoutes = require("./dailyReward.routes");
 const referralRoutes = require("./referral.routes");
+const feedbackRewardRoutes = require("./feedbackReward.routes");
 const shopRoutes = require("./shop.routes");
 const socialPageRoutes = require("./socialPage.routes");
 const imageRoutes = require("./image.routes");
@@ -33,6 +34,7 @@ router.use("/levels", levelRoutes);
 router.use("/articles", articleRoutes);
 router.use("/daily-rewards", dailyRewardRoutes);
 router.use("/referrals", referralRoutes);
+router.use("/feedback-rewards", feedbackRewardRoutes);
 router.use("/shop", shopRoutes);
 router.use("/social-page", socialPageRoutes);
 // Ảnh Base64 trong DB được giải mã và trả về như file ảnh (xem utils/servedImage.js)

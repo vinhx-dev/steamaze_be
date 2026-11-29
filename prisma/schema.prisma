@@ -63,6 +63,9 @@ model User {
   referredBy          User?              @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals           User[]             @relation("UserReferrals")
 
+  // Thời điểm đã nhận 100 xu góp ý: mỗi tài khoản chỉ được nhận 1 lần
+  feedbackRewardedAt  DateTime?
+
   // Điểm danh nhận xu hàng ngày
   dailyCheckIns       DailyCheckIn[]
 

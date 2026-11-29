@@ -10,6 +10,7 @@ const USER_PUBLIC_SELECT = {
   coins: true,
   streak: true,
   lastLoginDate: true,
+  feedbackRewardedAt: true,
   createdAt: true,
   updatedAt: true,
 };
