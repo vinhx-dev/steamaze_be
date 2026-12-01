@@ -6,12 +6,27 @@ function toInt(value, fallback) {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
+// Số nguyên dương; giá trị sai (0, âm, chữ) thì dùng mặc định để không vô tình chặn cả site
+function toPositiveInt(value, fallback) {
+  const parsed = toInt(value, fallback);
+  return parsed > 0 ? parsed : fallback;
+}
+
 const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   isProduction: process.env.NODE_ENV === "production",
   port: toInt(process.env.PORT, 8080),
   // Mặc định chỉ nghe máy local. Trong Docker đặt HOST=0.0.0.0 để container khác gọi được.
   host: process.env.HOST || "127.0.0.1",
+  // Số lớp proxy đứng trước backend có ghi thêm X-Forwarded-For (nginx = 1, CDN + nginx = 2).
+  // Đặt cao hơn thực tế thì client giả được IP; thấp hơn thì nhiều người bị gộp chung một IP.
+  trustProxyHops: toPositiveInt(process.env.TRUST_PROXY_HOPS, 1),
+  // Giới hạn chung cho toàn bộ API. Mức IP cao hơn vì cả lớp học có thể dùng chung một IP.
+  rateLimit: {
+    windowMs: toPositiveInt(process.env.RATE_LIMIT_WINDOW_SECONDS, 60) * 1000,
+    ipMax: toPositiveInt(process.env.RATE_LIMIT_IP_MAX, 2500),
+    userMax: toPositiveInt(process.env.RATE_LIMIT_USER_MAX, 200),
+  },
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: "3h",

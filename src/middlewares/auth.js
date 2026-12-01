@@ -166,6 +166,7 @@ async function optionalAuth(req, res, next) {
 }
 
 module.exports = {
+  extractBearerToken,
   requireAuth,
   requireUser,
   requireRole,

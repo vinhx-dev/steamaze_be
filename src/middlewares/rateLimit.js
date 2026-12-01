@@ -7,6 +7,9 @@ const { AppError } = require("../utils/AppError");
 
 const buckets = new Map();
 
+// Mỗi limiter có mã riêng để các chức năng không dùng chung bộ đếm của một user
+let nextLimiterId = 1;
+
 // Dọn bucket cũ định kỳ để map không phình vô hạn
 const CLEANUP_INTERVAL_MS = 60_000;
 const cleanupTimer = setInterval(() => {
@@ -35,9 +38,10 @@ function defaultKey(req) {
  */
 function createRateLimit({ windowMs, max, message, key }) {
   const getKey = key || defaultKey;
+  const limiterId = nextLimiterId++;
 
   return function rateLimit(req, res, next) {
-    const bucketKey = getKey(req);
+    const bucketKey = `${limiterId}:${getKey(req)}`;
     const now = Date.now();
     const bucket = buckets.get(bucketKey);
 

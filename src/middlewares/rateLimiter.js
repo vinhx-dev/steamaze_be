@@ -1,3 +1,4 @@
+const net = require("net");
 const { AppError } = require("../utils/AppError");
 
 /**
@@ -6,6 +7,7 @@ const { AppError } = require("../utils/AppError");
  * @param {number} options.windowMs - Khung thời gian tính bằng ms (mặc định 15 phút)
  * @param {number} options.max - Số lần gọi tối đa trong khung thời gian
  * @param {string} options.message - Thông báo lỗi khi vượt quá giới hạn
+ * @param {(req, key: string) => void} [options.onBlocked] - Gọi một lần khi khoá bắt đầu bị chặn
  * @param {(req) => string | null} [options.key] - Tự chọn khoá đếm, trả null thì bỏ qua
  */
 
@@ -13,7 +15,30 @@ const { AppError } = require("../utils/AppError");
 // (đổi header mỗi lần là vượt giới hạn). req.ip đã được Express tính đúng nhờ
 // app.set("trust proxy", 1): chỉ tin giá trị do proxy gần nhất (nginx / Next) thêm vào.
 function getClientIp(req) {
-  return req.ip || req.socket?.remoteAddress || "unknown_ip";
+  const ip = req.ip || req.socket?.remoteAddress || "unknown_ip";
+  return normalizeIp(ip);
+}
+
+// IPv6: một người thường được cấp cả dải /64 (đổi địa chỉ thoải mái), nên gom theo /64.
+// IPv4 dạng ::ffff:1.2.3.4 đưa về 1.2.3.4.
+function normalizeIp(ip) {
+  const address = ip.split("%")[0];
+  if (!net.isIPv6(address)) return ip;
+
+  // URL chuẩn hoá mọi cách viết IPv6 về dạng hex rút gọn
+  const canonical = new URL(`http://[${address}]`).hostname.slice(1, -1);
+  const [head, tail] = canonical.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+
+  if (groups.slice(0, 5).every((group) => group === "0") && groups[5] === "ffff") {
+    return groups
+      .slice(6)
+      .flatMap((group) => [parseInt(group, 16) >> 8, parseInt(group, 16) & 255])
+      .join(".");
+  }
+  return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
 function createRateLimit({
@@ -21,6 +46,7 @@ function createRateLimit({
   max = 10,
   message = "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút.",
   key = getClientIp,
+  onBlocked,
 } = {}) {
   const store = new Map();
 
@@ -56,6 +82,10 @@ function createRateLimit({
     }
 
     if (record.count >= max) {
+      if (!record.blocked) {
+        record.blocked = true;
+        onBlocked?.(req, ip);
+      }
       const retryAfterSec = Math.ceil((record.resetTime - now) / 1000);
       res.setHeader("Retry-After", retryAfterSec);
       throw AppError.tooManyRequests(message, {
@@ -68,4 +98,4 @@ function createRateLimit({
   };
 }
 
-module.exports = { createRateLimit };
+module.exports = { createRateLimit, getClientIp };

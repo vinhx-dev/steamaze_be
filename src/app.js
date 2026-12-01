@@ -9,6 +9,7 @@ const cookieParser = require("cookie-parser");
 
 const { env } = require("./config/env");
 const routes = require("./routes");
+const { createGlobalRateLimits } = require("./middlewares/globalRateLimit");
 const { notFoundHandler } = require("./middlewares/notFound");
 const { errorHandler } = require("./middlewares/errorHandler");
 
@@ -16,7 +17,7 @@ function createApp() {
   const app = express();
 
   // Để req.ip lấy đúng IP khi chạy sau reverse proxy
-  app.set("trust proxy", 1);
+  app.set("trust proxy", env.trustProxyHops);
 
   // CORS: frontend gọi API cùng domain (<domain>/api qua nginx hoặc rewrite của Next)
   // nên mặc định KHÔNG cho domain lạ nào gọi chéo. Trước đây server trả lại mọi Origin
@@ -82,6 +83,9 @@ function createApp() {
     })
   );
   app.use(cookieParser());
+  // Đặt SAU CORS (để frontend đọc được lỗi 429) và TRƯỚC express.json
+  // (request bị chặn không tốn công đọc body tới 50mb, không chạm DB)
+  app.use(createGlobalRateLimits());
   // Gói tin không bó hẹp: HTML bài học, nội dung tin tức dài bao nhiêu cũng được.
   // Chỉ ẢNH bị giới hạn 500KB (kiểm tra riêng trong utils/validators.js).
   // 50mb chỉ là mức trần chống gửi rác làm tràn RAM, HTML thực tế vài trăm KB.

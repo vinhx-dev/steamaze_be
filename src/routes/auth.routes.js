@@ -2,6 +2,7 @@ const router = require("express").Router();
 const authController = require("../controllers/auth.controller");
 const { requireAuth } = require("../middlewares/auth");
 const { createRateLimit } = require("../middlewares/rateLimiter");
+const { refreshRateLimit } = require("../middlewares/globalRateLimit");
 const { validate } = require("../middlewares/validate");
 const { registerBodySchema, loginBodySchema, googleLoginBodySchema, facebookLoginBodySchema } = require("../schemas/auth.schema");
 
@@ -60,7 +61,7 @@ router.post(
   validate({ body: facebookLoginBodySchema }),
   authController.facebookLogin,
 );
-router.post("/refresh", authController.refresh);
+router.post("/refresh", refreshRateLimit, authController.refresh);
 router.get("/me", requireAuth, authController.me);
 
 module.exports = router;
